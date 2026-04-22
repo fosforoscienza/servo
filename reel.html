@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Camminata ASCII — Reel 9:16</title>
+<style>
+  html,body{margin:0;padding:0;background:#000;height:100%;overflow:hidden;
+            font-family:"SF Mono","JetBrains Mono","Menlo","Consolas",monospace;}
+  .stage{
+    position:fixed; inset:0;
+    display:flex; align-items:center; justify-content:center;
+    background: radial-gradient(ellipse at center, #061a0c 0%, #000 70%);
+  }
+  .reel{
+    position:relative;
+    aspect-ratio: 9 / 16;
+    height: min(100vh, calc(100vw * 16 / 9));
+    width:  min(100vw, calc(100vh * 9 / 16));
+    background:#000;
+    overflow:hidden;
+    box-shadow:0 0 80px #0f03 inset;
+  }
+  .reel::before{
+    content:"";
+    position:absolute; inset:0;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(0,255,120,0.06) 0px,
+      rgba(0,255,120,0.06) 1px,
+      transparent 1px,
+      transparent 3px);
+    pointer-events:none;
+    mix-blend-mode:screen;
+  }
+  .reel::after{
+    content:"";
+    position:absolute; inset:0;
+    background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.85) 100%);
+    pointer-events:none;
+  }
+
+  .title{
+    position:absolute; top:6%; left:0; right:0;
+    text-align:center;
+    color:#7CFFB2;
+    letter-spacing:0.35em;
+    font-size: clamp(14px, 2.4vh, 28px);
+    font-weight:700;
+    text-shadow:0 0 12px #0f8, 0 0 2px #fff;
+    z-index:3;
+  }
+  .subtitle{
+    position:absolute; bottom:6%; left:0; right:0;
+    text-align:center;
+    color:#8fe6a6;
+    letter-spacing:0.28em;
+    font-size: clamp(10px, 1.6vh, 18px);
+    text-shadow:0 0 8px #0f6;
+    z-index:3;
+    opacity:.85;
+  }
+  .counter{
+    position:absolute; top:calc(6% + 4.5vh); left:0; right:0;
+    text-align:center;
+    color:#3fa46a; opacity:.7;
+    font-size: clamp(9px,1.3vh,14px);
+    letter-spacing:0.4em;
+    z-index:3;
+  }
+
+  /* Ground: una fila ripetuta di lettere/numeri */
+  .ground{
+    position:absolute; bottom:14%; left:-10%; right:-10%;
+    color:#0f6; opacity:.55;
+    white-space:nowrap; overflow:hidden;
+    font-size: clamp(10px,1.6vh,18px);
+    letter-spacing:0.4em;
+    text-shadow:0 0 6px #0f6;
+    z-index:1;
+  }
+  .ground span{
+    display:inline-block;
+    animation: scroll 4s linear infinite;
+  }
+  @keyframes scroll{
+    from{ transform: translateX(0); }
+    to  { transform: translateX(-50%); }
+  }
+
+  /* Personaggio ASCII che attraversa lo schermo */
+  .walker{
+    position:absolute;
+    bottom:16%;
+    left:-25%;
+    animation: walk 9s linear infinite;
+    z-index:2;
+  }
+  @keyframes walk{
+    from{ left:-25%; }
+    to  { left:105%; }
+  }
+
+  pre.fig{
+    margin:0;
+    color:#6dff9c;
+    font-size: clamp(14px, 3.6vh, 42px);
+    line-height: 0.95;
+    letter-spacing: 0.15em;
+    white-space: pre;
+    text-shadow: 0 0 10px #0f8, 0 0 2px #fff;
+    font-weight:700;
+    transform-origin: 50% 100%;
+    animation: bob 0.52s steps(1,end) infinite;
+  }
+  /* piccolo rimbalzo verticale per dare peso al passo */
+  @keyframes bob{
+    0%  { transform: translateY(0); }
+    25% { transform: translateY(-0.25em); }
+    50% { transform: translateY(0); }
+    75% { transform: translateY(-0.25em); }
+    100%{ transform: translateY(0); }
+  }
+
+  /* badge stile hashtag */
+  .tag{
+    position:absolute; top:12%; left:50%; transform:translateX(-50%);
+    color:#0f6; opacity:.75;
+    font-size: clamp(10px,1.4vh,14px);
+    letter-spacing:0.3em;
+    z-index:3;
+  }
+</style>
+</head>
+<body>
+  <div class="stage">
+    <div class="reel" id="reel">
+      <div class="title">CAMMINATA&nbsp;ASCII</div>
+      <div class="tag">0101&nbsp;&nbsp;ABCD&nbsp;&nbsp;1010</div>
+      <div class="counter" id="counter">STEP 00</div>
+
+      <div class="ground">
+        <span id="ground"></span>
+      </div>
+
+      <div class="walker">
+        <pre class="fig" id="fig"></pre>
+      </div>
+
+      <div class="subtitle">solo&nbsp;lettere&nbsp;e&nbsp;numeri</div>
+    </div>
+  </div>
+
+<script>
+/* --------------------------------------------------------------------------
+   Walk-cycle ASCII: solo lettere (A-Z a-z) e numeri (0-9) + spazi.
+   Ogni frame e' una griglia 7 colonne x 6 righe, monospace.
+   -------------------------------------------------------------------------- */
+const frames = [
+  // Frame 0 — CONTACT: gamba sinistra avanti, braccio destro avanti
+  [
+    "   0   ",
+    "  IYI  ",
+    "   I   ",
+    "  J L  ",
+    " J   L ",
+    "J     L",
+  ].join("\n"),
+
+  // Frame 1 — PASSING UP: gambe quasi unite, corpo in alto
+  [
+    "   0   ",
+    "   Y   ",
+    "  III  ",
+    "   I   ",
+    "  I I  ",
+    "  I I  ",
+  ].join("\n"),
+
+  // Frame 2 — HIGH POINT: inversione, gamba destra avanti, braccio sinistro avanti
+  [
+    "   0   ",
+    "  IYI  ",
+    "   I   ",
+    "  L J  ",
+    " L   J ",
+    "L     J",
+  ].join("\n"),
+
+  // Frame 3 — PASSING DOWN: gambe unite, braccia lungo il corpo
+  [
+    "   0   ",
+    "  YIY  ",
+    "   I   ",
+    "   I   ",
+    "  I I  ",
+    "  1 1  ",
+  ].join("\n"),
+];
+
+const fig = document.getElementById("fig");
+const counterEl = document.getElementById("counter");
+let idx = 0;
+let steps = 0;
+
+function tick(){
+  fig.textContent = frames[idx];
+  if (idx === 0 || idx === 2) {
+    steps++;
+    counterEl.textContent = "STEP " + String(steps).padStart(2,"0");
+  }
+  idx = (idx + 1) % frames.length;
+}
+tick();
+setInterval(tick, 130); // ~7.7 fps, cadenza naturale del passo
+
+/* --------------------------------------------------------------------------
+   Ground: riempio un <span> con una sequenza di lettere/numeri che scorre
+   sotto i piedi per dare l'idea di movimento orizzontale.
+   -------------------------------------------------------------------------- */
+const groundEl = document.getElementById("ground");
+const alpha = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+let pattern = "";
+for (let i = 0; i < 400; i++){
+  pattern += alpha[Math.floor(Math.random() * alpha.length)];
+  pattern += " ";
+}
+// duplico per il loop senza salto
+groundEl.textContent = pattern + pattern;
+</script>
+</body>
+</html>
